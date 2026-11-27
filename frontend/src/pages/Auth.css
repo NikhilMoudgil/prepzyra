@@ -284,3 +284,36 @@
     font-size: 37px;
   }
 }
+
+.auth-message-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.auth-message-box.success {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.auth-message-box.error {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+
+.forgot-password button {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.auth-submit:disabled,
+.google-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
