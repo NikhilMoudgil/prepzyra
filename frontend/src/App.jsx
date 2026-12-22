@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
 import LandingPage from "./LandingPage";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -8,24 +10,92 @@ import PYQAnalysis from "./pages/PYQAnalysis";
 import StudyPlan from "./pages/StudyPlan";
 import MySubjects from "./pages/MySubjects";
 import Settings from "./pages/Settings";
-import { Settings2 } from "lucide-react";
+
+import { getToken } from "./lib/auth";
+
+// Protect pages from unauthorized access
+function ProtectedRoute({ children }) {
+  const token = getToken();
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Auth />} />
         <Route path="/register" element={<Auth />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/upload" element={<Upload />} />
-        <Route path="/ai-assistant" element={<AIAssistant />} />
-        <Route path="/pyq-analysis" element={<PYQAnalysis />} />
-        <Route path="/study-plan" element={<StudyPlan />} />
-        <Route path="/subjects" element={<MySubjects />} />
-        <Route path="/settings" element = {<Settings />} />
-        
-        
+
+        {/* Protected routes */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/upload"
+          element={
+            <ProtectedRoute>
+              <Upload />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ai-assistant"
+          element={
+            <ProtectedRoute>
+              <AIAssistant />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/pyq-analysis"
+          element={
+            <ProtectedRoute>
+              <PYQAnalysis />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/study-plan"
+          element={
+            <ProtectedRoute>
+              <StudyPlan />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/subjects"
+          element={
+            <ProtectedRoute>
+              <MySubjects />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );
