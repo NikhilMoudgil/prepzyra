@@ -11,7 +11,7 @@ function createAuthError(code, message) {
   return error;
 }
 
-// Read registered users
+// Read registered mock users
 function getMockUsers() {
   try {
     return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
@@ -20,51 +20,44 @@ function getMockUsers() {
   }
 }
 
-// Save registered users
+// Save mock users
 function saveMockUsers(users) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
-// Save login session
+// Save session for both mock and real authentication
 export function saveSession(data) {
-  if (USE_MOCK) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({
+  localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({
       access_token: data.access_token,
       user: data.user,
-    }));
-  }
+    })
+  );
 }
 
-// Get token
+// Get authentication token
 export function getToken() {
-  if (USE_MOCK) {
-    try {
-      const session = JSON.parse(
-        localStorage.getItem(SESSION_KEY)
-      );
-      return session?.access_token || null;
-    } catch {
-      return null;
-    }
+  try {
+    const session = JSON.parse(
+      localStorage.getItem(SESSION_KEY)
+    );
+    return session?.access_token || null;
+  } catch {
+    return null;
   }
-
-  return null;
 }
 
 // Get logged-in user
 export function getUser() {
-  if (USE_MOCK) {
-    try {
-      const session = JSON.parse(
-        localStorage.getItem(SESSION_KEY)
-      );
-      return session?.user || null;
-    } catch {
-      return null;
-    }
+  try {
+    const session = JSON.parse(
+      localStorage.getItem(SESSION_KEY)
+    );
+    return session?.user || null;
+  } catch {
+    return null;
   }
-
-  return null;
 }
 
 // Logout
@@ -72,10 +65,9 @@ export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
 }
 
-// Register new user
+// Mock registration
 function mockRegister(payload) {
   const users = getMockUsers();
-
   const email = payload.email.trim().toLowerCase();
 
   const existingUser = users.find(
@@ -108,17 +100,15 @@ function mockRegister(payload) {
   };
 }
 
-// Login existing user
+// Mock login
 function mockLogin(payload) {
   const users = getMockUsers();
-
   const email = payload.email.trim().toLowerCase();
 
   const existingUser = users.find(
     (user) => user.email === email
   );
 
-  // Email is not registered
   if (!existingUser) {
     throw createAuthError(
       "user_not_found",
@@ -126,7 +116,6 @@ function mockLogin(payload) {
     );
   }
 
-  // Email exists but password is incorrect
   if (existingUser.password !== payload.password) {
     throw createAuthError(
       "invalid_password",
@@ -175,18 +164,24 @@ async function apiRequest(endpoint, payload) {
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const backendError = result.error || {};
+    const detail = result.detail;
+    const errorData =
+      typeof detail === "object" && detail !== null
+        ? detail
+        : {};
 
     throw createAuthError(
-      backendError.code || "unknown_error",
-      backendError.message || "Something went wrong."
+      errorData.code || "unknown_error",
+      errorData.message ||
+        (typeof detail === "string" ? detail : null) ||
+        "Something went wrong."
     );
   }
 
   return result;
 }
 
-// Public register function
+// Register
 export async function registerUser(payload) {
   if (USE_MOCK) {
     return mockRegister(payload);
@@ -195,11 +190,18 @@ export async function registerUser(payload) {
   return apiRequest("/api/v1/auth/register", payload);
 }
 
-// Public login function
+// Login
 export async function loginUser(payload) {
   if (USE_MOCK) {
     return mockLogin(payload);
   }
 
   return apiRequest("/api/v1/auth/login", payload);
+}
+
+// Google login
+export async function googleLogin(credential) {
+  return apiRequest("/api/v1/auth/google", {
+    credential,
+  });
 }

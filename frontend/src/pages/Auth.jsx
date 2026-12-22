@@ -22,6 +22,7 @@ import {
   clearSession,
   registerUser,
   loginUser,
+  googleLogin,
 } from "../lib/auth";
 
 import "./Auth.css";
@@ -164,6 +165,40 @@ function Auth() {
       const response = isRegister
         ? await registerUser(payload)
         : await loginUser(payload);
+
+      if (!response?.access_token || !response?.user) {
+        throw new Error("Invalid authentication response.");
+      }
+
+      saveSession(response);
+      setUser(response.user);
+
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      handleAuthError(error);
+    } finally {
+      submittingRef.current = false;
+      setLoading(false);
+    }
+  }
+
+  // Handle Google authentication
+  async function handleGoogleSuccess(credentialResponse) {
+    if (!credentialResponse.credential) {
+      setMessage("Google sign-in failed. Please try again.");
+      return;
+    }
+
+    if (submittingRef.current) return;
+
+    submittingRef.current = true;
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await googleLogin(
+        credentialResponse.credential
+      );
 
       if (!response?.access_token || !response?.user) {
         throw new Error("Invalid authentication response.");
@@ -439,22 +474,10 @@ function Auth() {
 
               <div className="google-login-container">
                 <GoogleLogin
-                  onSuccess={(credentialResponse) => {
-                    if (!credentialResponse.credential) {
-                      setMessage("Google sign-in failed. Please try again.");
-                      return;
-                    }
-
-                    setMessage(
-                      "Google sign-in successful with Google. Backend authentication is not connected yet."
-                    );
-
-                    // We'll send this credential to FastAPI in a later step.
-                  }}
+                  onSuccess={handleGoogleSuccess}
                   onError={() => {
                     setMessage("Google sign-in failed. Please try again.");
                   }}
-                  
                   text="continue_with"
                   shape="rectangular"
                   width="650"

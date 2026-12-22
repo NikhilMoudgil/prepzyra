@@ -188,6 +188,44 @@
   font-size: 12px;
 }
 
+.settings-message {
+  padding: 12px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  background: #f0edff;
+  color: #7251d3;
+  font-size: 14px;
+}
+
+.settings-note {
+  margin-top: 16px;
+  color: #777;
+  font-size: 13px;
+}
+
+.settings-dark .settings-main {
+  background: #171625;
+  color: #f5f5fa;
+}
+
+.settings-dark .settings-container {
+  background: #222133;
+  color: #f5f5fa;
+}
+
+.settings-dark input,
+.settings-dark select {
+  background: #302e43;
+  color: white;
+  border-color: #48455d;
+}
+
+.settings-dark .settings-description,
+.settings-dark .settings-note {
+  color: #bbb8ca;
+}
+
+
 @media (max-width: 900px) {
   .settings-container {
     grid-template-columns: 1fr;

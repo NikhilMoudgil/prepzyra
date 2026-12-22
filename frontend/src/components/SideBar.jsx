@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import "./SideBar.css";
+import { getUser, clearSession } from "../lib/auth";
 
-import { clearSession } from "../lib/auth";
 
 import {
   GraduationCap,
@@ -20,6 +20,10 @@ import {
 function SideBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
+
+  const user = getUser();
+  const userName = user?.name || "Student";
+  const userInitial = userName.charAt(0).toUpperCase();
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -85,21 +89,23 @@ function SideBar() {
         </nav>
         <div>
           <NavLink
-  to="/settings"
-  className="sidebar-profile-link"
-  onClick={closeMenu}
->
-  <div className="sidebar-profile">
-    <div className="profile-avatar">S</div>
+            to="/settings"
+            className="sidebar-profile-link"
+            onClick={closeMenu}
+          >
+            <div className="sidebar-profile">
+              <div className="profile-avatar">
+                {userInitial}
+              </div>
 
-    <div className="profile-info">
-      <strong>Student</strong>
-      <small>Free Account</small>
-    </div>
-  </div>
-</NavLink>
+              <div className="profile-info">
+                <strong>{userName}</strong>
+                <small>{"Free Account"}</small>
+              </div>
+            </div>
+          </NavLink>
 
-         
+
 
           {/* Sign Out Button */}
           <button
