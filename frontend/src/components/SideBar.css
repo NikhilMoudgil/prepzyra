@@ -60,49 +60,98 @@
   border-radius: 9px;
 }
 
-.sidebar-bottom{
-  margin-top: 80px;;
+.sidebar-bottom {
+  margin-top: auto;
+  width: 100%;
+  flex-shrink: 0;
 }
 
+/* Profile link */
+.sidebar-profile-link {
+  display: block;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 10px;
+}
+
+/* Profile container */
 .sidebar-profile {
   display: flex;
   align-items: center;
-  gap: 11px;
-  border-top: 1px solid #eeeef5;
-  padding: 20px 5px 0;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 8px;
   margin-top: 18px;
+  border-top: 1px solid #eeeef5;
+  border-radius: 10px;
+  transition: background 0.2s ease;
 }
 
-.profile-avatar,
-.header-avatar {
-  width: 39px;
-  height: 39px;
+/* Hover effect */
+.sidebar-profile-link:hover .sidebar-profile {
+  background: #f5f1ff;
+}
+
+/* Avatar */
+.profile-avatar {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
   background: #e9ddff;
   color: #704bd0;
   display: grid;
   place-items: center;
   border-radius: 50%;
+  font-size: 16px;
   font-weight: 700;
-  text-decoration:none;
+  flex-shrink: 0;
 }
 
-.sidebar-profile strong,
-.sidebar-profile small {
-  display: block;
+/* Profile information */
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.sidebar-profile strong {
+.profile-info strong {
   font-size: 13px;
+  color: #302d40;
+  font-weight: 650;
 }
 
-.sidebar-profile small {
+.profile-info small {
   font-size: 11px;
   color: #9996a9;
-  margin-top: 4px;
 }
 
 
+.sidebar-signout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 15px;
+  margin-top: 12px;
+  border: none;
+  background: transparent;
+  color: #77758b;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: 0.2s;
+}
 
+.sidebar-signout:hover {
+  background: #f5f1ff;
+  color: #7251d3;
+  font-weight: 650;
+}
 
 /* Hide mobile controls on desktop */
 .mobile-menu-btn,
@@ -170,6 +219,9 @@
   }
 
   .sidebar-bottom {
-    margin-top: auto;
-  }
+  margin-top: auto;
+  width: 100%;
+  flex-shrink: 0;
+  padding-bottom: 10px;
+}
 }

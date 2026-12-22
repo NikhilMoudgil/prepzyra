@@ -11,7 +11,7 @@ import StudyPlan from "./pages/StudyPlan";
 import MySubjects from "./pages/MySubjects";
 import Settings from "./pages/Settings";
 
-import { getToken } from "./lib/auth";
+import {getToken} from "./lib/auth.js";
 
 // Protect pages from unauthorized access
 function ProtectedRoute({ children }) {

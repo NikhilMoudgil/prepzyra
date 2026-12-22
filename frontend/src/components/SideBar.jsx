@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import "./SideBar.css";
+
+import { clearSession } from "../lib/auth";
 
 import {
   GraduationCap,
@@ -11,13 +13,21 @@ import {
   BarChart3,
   CalendarDays,
   Menu,
-  X
+  X,
+  LogOut
 } from "lucide-react";
 
 function SideBar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   const closeMenu = () => setMenuOpen(false);
+
+  const handleSignOut = () => {
+    clearSession();
+    closeMenu();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <>
@@ -32,11 +42,15 @@ function SideBar() {
 
       {/* Background overlay */}
       {menuOpen && (
-        <div className="sidebar-overlay" onClick={closeMenu}></div>
+        <div
+          className="sidebar-overlay"
+          onClick={closeMenu}
+        ></div>
       )}
 
       {/* Sidebar */}
       <aside className={`sidebar ${menuOpen ? "mobile-open" : ""}`}>
+
         <div className="dashboard-logo">
           <GraduationCap size={28} />
           <span>Prepzyra</span>
@@ -69,18 +83,33 @@ function SideBar() {
             <CalendarDays size={19} /> Study Plan
           </NavLink>
         </nav>
+        <div>
+          <NavLink
+  to="/settings"
+  className="sidebar-profile-link"
+  onClick={closeMenu}
+>
+  <div className="sidebar-profile">
+    <div className="profile-avatar">S</div>
 
-        <div className="sidebar-bottom">
-          <div className="sidebar-profile">
-            <Link to="/settings" onClick={closeMenu}>
-              <div className="profile-avatar">S</div>
-            </Link>
+    <div className="profile-info">
+      <strong>Student</strong>
+      <small>Free Account</small>
+    </div>
+  </div>
+</NavLink>
 
-            <div>
-              <strong>Student</strong>
-              <small>Free Account</small>
-            </div>
-          </div>
+         
+
+          {/* Sign Out Button */}
+          <button
+            className="sidebar-signout"
+            onClick={handleSignOut}
+          >
+            <LogOut size={19} />
+            <span>Sign Out</span>
+          </button>
+
         </div>
       </aside>
     </>
