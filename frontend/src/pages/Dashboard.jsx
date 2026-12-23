@@ -19,6 +19,7 @@ import {
 import "./Dashboard.css";
 import Sidebar from "../components/SideBar";
 import Subjects from "./MySubjects";
+import { getUser, clearSession } from "../lib/auth";
 
 function Dashboard() {
   const subjects = [
@@ -26,6 +27,8 @@ function Dashboard() {
     { name: "Operating Systems", code: "CS302", progress: 55, color: "blue" },
     { name: "Database Management", code: "CS303", progress: 40, color: "pink" }
   ];
+  const user = getUser();
+  const userName = user?.name || "Student";
 
   return (
     <div className="dashboard-layout">
@@ -53,7 +56,7 @@ function Dashboard() {
         <section className="welcome-banner">
           <div>
             <span className="welcome-tag">YOUR LEARNING SPACE</span>
-            <h1>Welcome back, Student! 👋</h1>
+            <h1>Welcome back, {userName}! 👋</h1>
             <p>Stay consistent, keep learning, and make this semester count.</p>
           </div>
           <div className="welcome-icon">
