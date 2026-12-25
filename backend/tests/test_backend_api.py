@@ -89,3 +89,34 @@ def test_khusbhu_backend_apis() -> None:
     # Cleanup
     assert client.delete(f"/api/v1/documents/{doc_id}", headers=headers).status_code == 204
     assert client.delete(f"/api/v1/subjects/{subject_id}", headers=headers).status_code == 204
+
+
+def test_supabase_url_normalization_and_auth_fallback(monkeypatch) -> None:
+    from app.core import security
+    from app.core.database import normalize_database_url
+
+    assert (
+        normalize_database_url("postgresql://postgres:pw@db.ref.supabase.co:5432/postgres")
+        == "postgresql+psycopg://postgres:pw@db.ref.supabase.co:5432/postgres"
+    )
+    assert (
+        normalize_database_url("postgres://user:pw@host:5432/db")
+        == "postgresql+psycopg://user:pw@host:5432/db"
+    )
+
+    monkeypatch.setattr(security, "is_supabase_configured", lambda: True)
+    monkeypatch.setattr(
+        security,
+        "verify_supabase_token",
+        lambda token: {"email": "sb_student@example.com", "name": "SB Student"}
+        if token == "sb-valid-token"
+        else None,
+    )
+
+    resp = client.get(
+        "/api/v1/me",
+        headers={"Authorization": "Bearer sb-valid-token"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["email"] == "sb_student@example.com"
+    assert resp.json()["name"] == "SB Student"

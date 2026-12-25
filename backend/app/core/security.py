@@ -12,6 +12,7 @@ from app.core.config import (
     SECRET_KEY,
 )
 from app.core.database import get_db
+from app.core.supabase import is_supabase_configured, verify_supabase_token
 
 # Password hashing
 pwd_context = CryptContext(
@@ -66,23 +67,35 @@ def get_current_user(
             detail={"code": "unauthorized", "message": "Missing authentication token."},
         )
 
-    try:
-        payload = jwt.decode(
-            credentials.credentials,
-            SECRET_KEY,
-            algorithms=[ALGORITHM],
-        )
-        user_id = int(payload.get("sub", ""))
-    except (JWTError, ValueError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "unauthorized", "message": "Invalid or expired token."},
-        ) from exc
+    token = credentials.credentials
+    user = None
 
-    user = db.get(User, user_id)
+    # 1. Try local Prepzyra JWT first
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = int(payload.get("sub", ""))
+        user = db.get(User, user_id)
+    except (JWTError, ValueError):
+        user = None
+
+    # 2. Fallback to Supabase Auth token verification when configured
+    if user is None and is_supabase_configured():
+        sb_user = verify_supabase_token(token)
+        if sb_user is not None:
+            user = db.query(User).filter(User.email == sb_user["email"]).first()
+            if user is None:
+                user = User(
+                    name=sb_user["name"],
+                    email=sb_user["email"],
+                    hashed_password=None,
+                )
+                db.add(user)
+                db.commit()
+                db.refresh(user)
+
     if user is None or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "unauthorized", "message": "User not found or inactive."},
+            detail={"code": "unauthorized", "message": "Invalid or expired token."},
         )
     return user
