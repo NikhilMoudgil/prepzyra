@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -22,6 +23,7 @@ from app.models.document import Document
 from app.models.user import User
 from app.routers.subjects import get_owned_subject
 from app.schemas.document import DocumentOut, DocumentUploadOut, PaginatedDocuments
+from app.services.document_processor import process_document_job
 
 ALLOWED_EXTENSIONS = {"pdf", "docx", "txt", "jpg", "png"}
 
@@ -59,6 +61,7 @@ def _get_owned_document(db: Session, user_id: int, document_id: int) -> Document
 
 @router.post("", response_model=DocumentUploadOut, status_code=status.HTTP_202_ACCEPTED)
 async def upload_document(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     subject_id: int = Form(...),
     document_type: str = Form(default="notes"),
@@ -114,6 +117,8 @@ async def upload_document(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+
+    background_tasks.add_task(process_document_job, doc.id)
 
     return DocumentUploadOut(
         id=doc.id,

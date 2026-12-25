@@ -7,6 +7,12 @@ from app.schemas.auth import (
 )
 from app.schemas.document import DocumentOut, DocumentUploadOut, PaginatedDocuments
 from app.schemas.profile import ProfileOut, ProfileUpdateRequest
+from app.schemas.question import (
+    CitationOut,
+    PaginatedQuestions,
+    QuestionCreateRequest,
+    QuestionOut,
+)
 from app.schemas.subject import (
     PaginatedSubjects,
     SubjectCreateRequest,
@@ -29,4 +35,8 @@ __all__ = [
     "DocumentUploadOut",
     "DocumentOut",
     "PaginatedDocuments",
+    "QuestionCreateRequest",
+    "CitationOut",
+    "QuestionOut",
+    "PaginatedQuestions",
 ]
