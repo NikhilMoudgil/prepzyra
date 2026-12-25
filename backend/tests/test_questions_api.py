@@ -33,6 +33,8 @@ def _auth_headers(email: str) -> dict[str, str]:
 
 
 def test_questions_rag_and_error_codes(monkeypatch) -> None:
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     headers = _auth_headers("qa_student@example.com")
     subj = client.post("/api/v1/subjects", headers=headers, json={"name": "Algorithms"})
     assert subj.status_code == 201

@@ -49,9 +49,10 @@ def _build_prompt(
 
 
 def _call_gemini(prompt: str, api_key: str) -> str:
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.0-flash:generateContent?key={api_key}"
+        f"{model}:generateContent?key={api_key}"
     )
     try:
         resp = requests.post(

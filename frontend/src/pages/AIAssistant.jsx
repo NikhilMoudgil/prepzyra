@@ -1,81 +1,138 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  GraduationCap,
   MessageCircle,
   BookOpen,
   Brain,
   Send,
-  Plus,
-  FileText,
   Sparkles,
   User,
   ChevronDown,
-  Menu,
-  Trash2
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
 import SideBar from "../components/SideBar";
+import { getToken } from "../lib/auth";
 import "./AIAssistant.css";
 
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+
 function AIAssistant() {
-  const [subject, setSubject] = useState("Data Structures");
+  const [subjects, setSubjects] = useState([]);
+  const [selectedSubject, setSelectedSubject] = useState(null);
   const [answerType, setAnswerType] = useState("Detailed Explanation");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [showSubjects, setShowSubjects] = useState(false);
-
-  const subjects = [
-    "Data Structures",
-    "Operating Systems",
-    "Database Management",
-    "Computer Networks",
-    "Software Engineering"
-  ];
+  const [loading, setLoading] = useState(false);
 
   const suggestions = [
     "Explain the concept of Stack and Queue.",
     "What is the difference between BFS and DFS?",
     "Explain Binary Search Tree with an example.",
-    "Give me important 10-mark questions."
+    "Give me important 10-mark questions.",
   ];
 
-  const sendMessage = (text) => {
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+
+    fetch(`${API_URL}/api/v1/subjects`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.items?.length) {
+          setSubjects(data.items);
+          setSelectedSubject(data.items[0]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const sendMessage = async (text) => {
     const message = text.trim();
+    if (!message || loading) return;
 
-    if (!message) return;
-
-    setMessages((previous) => [
-      ...previous,
-      { role: "user", text: message }
-    ]);
-
+    setMessages((previous) => [...previous, { role: "user", text: message }]);
     setQuestion("");
 
-    // Temporary frontend response.
-    setTimeout(() => {
+    const token = getToken();
+    if (!token) {
       setMessages((previous) => [
         ...previous,
-        {
-          role: "assistant",
-          text: "Your question has been received! Once we connect the AI backend and uploaded study materials, Prepzyra will generate a source-based answer here."
-        }
+        { role: "assistant", text: "Please log in first to ask questions from your study materials." },
       ]);
-    }, 500);
+      return;
+    }
+
+    if (!selectedSubject) {
+      setMessages((previous) => [
+        ...previous,
+        { role: "assistant", text: "Please create a subject and upload study materials before asking questions." },
+      ]);
+      return;
+    }
+
+    const answerFormat =
+      answerType === "2-Mark Answer" || answerType === "Simple Explanation"
+        ? "brief"
+        : "detailed";
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/v1/questions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          subject_id: selectedSubject.id,
+          question: message,
+          answer_format: answerFormat,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const errMsg =
+          data?.detail?.message ||
+          data?.error?.message ||
+          "Unable to generate an answer right now.";
+        setMessages((previous) => [...previous, { role: "assistant", text: errMsg }]);
+        return;
+      }
+
+      if (data.status === "not_found") {
+        setMessages((previous) => [
+          ...previous,
+          { role: "assistant", text: "Your uploaded materials don't cover this question yet." },
+        ]);
+        return;
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "assistant", text: data.answer || "", citations: data.citations || [] },
+      ]);
+    } catch {
+      setMessages((previous) => [
+        ...previous,
+        { role: "assistant", text: "Could not reach the backend server. Make sure FastAPI is running on port 8000." },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const subjectLabel = selectedSubject ? selectedSubject.name : "No Subjects Yet";
 
   return (
     <div className="ai-layout">
-
-      {/* Sidebar */}
       <aside className="">
-        <SideBar/>
-            
+        <SideBar />
       </aside>
 
-      {/* Main Chat */}
       <main className="ai-main">
-
         <header className="ai-header">
           <div>
             <h2>AI Study Assistant</h2>
@@ -90,27 +147,26 @@ function AIAssistant() {
         </header>
 
         <div className="ai-chat-content">
-
           <div className="ai-subject-selector">
             <span>Current Subject</span>
 
             <button onClick={() => setShowSubjects(!showSubjects)}>
               <BookOpen size={17} />
-              {subject}
+              {subjectLabel}
               <ChevronDown size={17} />
             </button>
 
-            {showSubjects && (
+            {showSubjects && subjects.length > 0 && (
               <div className="ai-subject-dropdown">
                 {subjects.map((item) => (
                   <button
-                    key={item}
+                    key={item.id}
                     onClick={() => {
-                      setSubject(item);
+                      setSelectedSubject(item);
                       setShowSubjects(false);
                     }}
                   >
-                    {item}
+                    {item.name}
                   </button>
                 ))}
               </div>
@@ -128,7 +184,7 @@ function AIAssistant() {
 
               <p>
                 Ask questions about your subjects and get clear,
-                student-friendly explanations.
+                source-grounded explanations.
               </p>
 
               <div className="suggestion-heading">
@@ -137,10 +193,7 @@ function AIAssistant() {
 
               <div className="suggestion-grid">
                 {suggestions.map((item, index) => (
-                  <button
-                    key={index}
-                    onClick={() => sendMessage(item)}
-                  >
+                  <button key={index} onClick={() => sendMessage(item)}>
                     <span>{item}</span>
                     <MessageCircle size={17} />
                   </button>
@@ -150,34 +203,36 @@ function AIAssistant() {
           ) : (
             <div className="ai-messages">
               {messages.map((message, index) => (
-                <div
-                  className={`ai-message ${message.role}`}
-                  key={index}
-                >
+                <div className={`ai-message ${message.role}`} key={index}>
                   <div className="message-avatar">
-                    {message.role === "user" ? (
-                      <User size={18} />
-                    ) : (
-                      <Brain size={18} />
-                    )}
+                    {message.role === "user" ? <User size={18} /> : <Brain size={18} />}
                   </div>
 
                   <div className="message-body">
-                    <strong>
-                      {message.role === "user" ? "You" : "Prepzyra AI"}
-                    </strong>
-                    <p>{message.text}</p>
+                    <strong>{message.role === "user" ? "You" : "Prepzyra AI"}</strong>
+                    <p style={{ whiteSpace: "pre-wrap" }}>{message.text}</p>
+                    {message.citations && message.citations.length > 0 && (
+                      <div className="message-citations">
+                        <small>
+                          Sources:{" "}
+                          {message.citations
+                            .map((c) =>
+                              c.page_start
+                                ? `${c.document_name} (p.${c.page_start})`
+                                : `${c.document_name} (L${c.line_start}-${c.line_end})`
+                            )
+                            .join(", ")}
+                        </small>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
           )}
-
         </div>
 
-        {/* Input Area */}
         <div className="ai-input-section">
-
           <div className="answer-type">
             <label htmlFor="answerType">Answer Format</label>
 
@@ -198,7 +253,7 @@ function AIAssistant() {
             <textarea
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder={`Ask anything about ${subject}...`}
+              placeholder={`Ask anything about ${subjectLabel}...`}
               rows={2}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -211,7 +266,7 @@ function AIAssistant() {
             <button
               className="send-message-btn"
               onClick={() => sendMessage(question)}
-              disabled={!question.trim()}
+              disabled={!question.trim() || loading}
               aria-label="Send message"
             >
               <Send size={19} />
@@ -220,9 +275,8 @@ function AIAssistant() {
 
           <p className="ai-disclaimer">
             <Sparkles size={13} />
-            AI-generated answers will be connected to your uploaded study materials.
+            Answers are grounded in your uploaded study materials with source citations.
           </p>
-
         </div>
       </main>
     </div>
