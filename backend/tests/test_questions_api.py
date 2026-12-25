@@ -126,3 +126,48 @@ def test_questions_rag_and_error_codes(monkeypatch) -> None:
     )
     assert err_503.status_code == 503
     assert err_503.json()["detail"]["code"] == "llm_unavailable"
+
+
+def test_pdf_upload_rag_with_page_citations(monkeypatch) -> None:
+    import pymupdf
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    headers = _auth_headers("pdf_rag@example.com")
+    subj = client.post("/api/v1/subjects", headers=headers, json={"name": "Networks"})
+    assert subj.status_code == 201
+    subject_id = subj.json()["id"]
+
+    pdf_doc = pymupdf.open()
+    page1 = pdf_doc.new_page()
+    page1.insert_text((72, 72), "Introduction to Computer Networks and OSI layers.")
+    page2 = pdf_doc.new_page()
+    page2.insert_text((72, 72), "TCP three-way handshake uses SYN, SYN-ACK, and ACK packets.")
+    pdf_bytes = pdf_doc.tobytes()
+    pdf_doc.close()
+
+    up = client.post(
+        "/api/v1/documents",
+        headers=headers,
+        data={"subject_id": str(subject_id), "document_type": "notes"},
+        files={"file": ("networks.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert up.status_code == 202
+    doc_id = up.json()["id"]
+
+    doc_info = client.get(f"/api/v1/documents/{doc_id}", headers=headers).json()
+    assert doc_info["status"] == "ready"
+    assert doc_info["page_count"] == 2
+    assert doc_info["chunk_count"] >= 2
+
+    qa_resp = client.post(
+        "/api/v1/questions",
+        headers=headers,
+        json={"subject_id": subject_id, "question": "Explain TCP handshake", "answer_format": "brief"},
+    )
+    assert qa_resp.status_code == 200
+    body = qa_resp.json()
+    assert body["status"] == "answered"
+    assert "SYN" in body["answer"]
+    assert body["citations"][0]["page_start"] == 2
+    assert body["citations"][0]["page_end"] == 2
